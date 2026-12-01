@@ -11,10 +11,16 @@ class Config:
     JWT_SECRET_KEY = os.environ.get('JWT_SECRET_KEY', 'jwt-super-secret-key-meeting-app')
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=24)
     
-    # SQLite Database
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        'DATABASE_URL', f'sqlite:///{os.path.join(BASE_DIR, "meeting_minutes.db")}'
+    # Database Configuration
+    DATABASE_URL = os.environ.get('DATABASE_URL')
+
+    if DATABASE_URL and DATABASE_URL.startswith('postgres://'):
+        DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
+
+    SQLALCHEMY_DATABASE_URI = DATABASE_URL or (
+        f'sqlite:///{os.path.join(BASE_DIR, "meeting_minutes.db")}'
     )
+
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     # Upload & PDF Directories
