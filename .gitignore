@@ -1,0 +1,36 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploaded and generated files
+backend/uploads/*
+backend/generated_pdfs/*
+
+# Logs
+*.log
+server.err.log
+server.out.log
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Bundled Windows FFmpeg files
+backend/tools/ffmpeg/
+backend/tools/ffmpeg-release-essentials.zip

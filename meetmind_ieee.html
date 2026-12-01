@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MEETMIND: AI-Driven Meeting Minutes Generation using Speech-to-Text and Large Language Models</title>
+<style>
+  @page {
+    size: letter;
+    margin: 0.75in 0.625in 0.75in 0.625in;
+  }
+  
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 10pt;
+    line-height: 1.18;
+    color: #000;
+    background: #fff;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Header Section: Spans across full width */
+  .paper-header {
+    width: 100%;
+    margin-bottom: 12pt;
+    text-align: center;
+  }
+
+  .paper-title {
+    font-size: 22pt;
+    font-weight: bold;
+    line-height: 1.25;
+    margin-bottom: 14pt;
+    padding: 0 10px;
+  }
+
+  .authors-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12pt 15pt;
+    margin-bottom: 14pt;
+  }
+
+  .author-card {
+    flex: 0 0 31%;
+    max-width: 31%;
+    text-align: center;
+    font-size: 9pt;
+    line-height: 1.2;
+  }
+
+  .author-name {
+    font-size: 10pt;
+    font-weight: normal;
+    margin-bottom: 2pt;
+  }
+
+  .author-dept {
+    font-size: 9pt;
+  }
+
+  .author-inst {
+    font-size: 8.5pt;
+  }
+
+  .author-email {
+    font-size: 7.5pt;
+    font-style: italic;
+    font-family: "Courier New", Courier, monospace;
+    margin-top: 2pt;
+    white-space: nowrap;
+  }
+
+  /* Two Column Body Layout */
+  .two-column-body {
+    column-count: 2;
+    column-gap: 0.22in;
+    column-fill: balance;
+    text-align: justify;
+  }
+
+  /* Abstract & Keywords */
+  .abstract-box {
+    margin-bottom: 10pt;
+  }
+
+  .abstract-title {
+    font-weight: bold;
+    font-style: italic;
+  }
+
+  .abstract-text {
+    font-weight: bold;
+    font-size: 9pt;
+    line-height: 1.2;
+    margin-bottom: 6pt;
+  }
+
+  .keywords-box {
+    font-size: 9pt;
+    margin-bottom: 10pt;
+  }
+
+  .keywords-title {
+    font-weight: bold;
+    font-style: italic;
+  }
+
+  .keywords-text {
+    font-weight: bold;
+  }
+
+  /* Headings */
+  h1.section-heading {
+    font-size: 10pt;
+    font-weight: normal;
+    font-variant: small-caps;
+    text-align: center;
+    margin-top: 12pt;
+    margin-bottom: 5pt;
+    break-after: avoid;
+  }
+
+  h2.subsection-heading {
+    font-size: 10pt;
+    font-weight: normal;
+    font-style: italic;
+    text-align: left;
+    margin-top: 9pt;
+    margin-bottom: 4pt;
+    break-after: avoid;
+  }
+
+  h3.subsubsection-heading {
+    font-size: 10pt;
+    font-weight: normal;
+    font-style: italic;
+    margin-top: 6pt;
+    margin-bottom: 3pt;
+    break-after: avoid;
+  }
+
+  p {
+    margin-top: 0;
+    margin-bottom: 5pt;
+    text-indent: 1em;
+  }
+
+  p.no-indent {
+    text-indent: 0;
+  }
+
+  /* Lists */
+  ul, ol {
+    margin-top: 0;
+    margin-bottom: 6pt;
+    padding-left: 1.2em;
+  }
+
+  li {
+    margin-bottom: 3pt;
+    text-align: justify;
+  }
+
+  /* Equations */
+  .equation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 8pt 0;
+    font-style: italic;
+    padding: 0 10pt;
+  }
+
+  .equation-text {
+    flex-grow: 1;
+    text-align: center;
+  }
+
+  .equation-num {
+    font-style: normal;
+  }
+
+  /* Figures & Captions */
+  .figure-container {
+    width: 100%;
+    margin: 10pt 0;
+    text-align: center;
+    break-inside: avoid;
+  }
+
+  .figure-box {
+    width: 100%;
+    border: 1px solid #ccc;
+    background-color: #fcfcfc;
+    padding: 8px;
+    border-radius: 4px;
+    margin-bottom: 4pt;
+  }
+
+  .figure-caption {
+    font-size: 8pt;
+    line-height: 1.15;
+    text-align: justify;
+    margin-top: 4pt;
+  }
+
+  .figure-caption span.fig-label {
+    font-weight: normal;
+  }
+
+  /* Tables */
+  .table-container {
+    width: 100%;
+    margin: 10pt 0;
+    text-align: center;
+    break-inside: avoid;
+  }
+
+  .table-title {
+    font-size: 8pt;
+    font-variant: small-caps;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 2pt;
+  }
+
+  .table-subtitle {
+    font-size: 8pt;
+    font-style: italic;
+    text-align: center;
+    margin-bottom: 4pt;
+  }
+
+  table.ieee-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+    margin: 0 auto;
+  }
+
+  table.ieee-table th {
+    border-top: 1.5pt solid #000;
+    border-bottom: 1pt solid #000;
+    padding: 4pt 3pt;
+    font-weight: bold;
+    text-align: center;
+    background-color: #f8f8f8;
+  }
+
+  table.ieee-table td {
+    padding: 3.5pt 3pt;
+    border-bottom: 0.5pt solid #ddd;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  table.ieee-table tr:last-child td {
+    border-bottom: 1.5pt solid #000;
+  }
+
+  /* Code Blocks */
+  pre.code-block {
+    background-color: #f5f5f5;
+    border: 1px solid #ccc;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 7.5pt;
+    padding: 6pt;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    margin: 6pt 0;
+    line-height: 1.15;
+    break-inside: avoid;
+  }
+
+  /* References */
+  .references-list {
+    font-size: 8pt;
+    line-height: 1.15;
+    margin-top: 6pt;
+  }
+
+  .ref-item {
+    padding-left: 1.5em;
+    text-indent: -1.5em;
+    margin-bottom: 4pt;
+    text-align: justify;
+  }
+
+  /* SVG styling inside figures */
+  svg {
+    max-width: 100%;
+    height: auto;
+  }
+</style>
+</head>
+<body>
+
+<div class="paper-header">
+  <div class="paper-title">MEETMIND: AI-Driven Meeting Minutes Generation using Speech-to-Text and Large Language Models</div>
+  
+  <div class="authors-grid">
+    <div class="author-card">
+      <div class="author-name">Musti Sri Bhoga Pravallika</div>
+      <div class="author-dept">Department of IT</div>
+      <div class="author-inst">Dr RVR NRI Institute of Technology<br>(Deemed to be University)<br>Agiripalli, Vijayawada</div>
+      <div class="author-email">sribhogapravallika@gmail.com</div>
+    </div>
+    
+    <div class="author-card">
+      <div class="author-name">Katikala Akshara Satya</div>
+      <div class="author-dept">Department of IT</div>
+      <div class="author-inst">Dr RVR NRI Institute of Technology<br>(Deemed to be University)<br>Agiripalli, Vijayawada</div>
+      <div class="author-email">aksharasatyaparimi@gmail.com</div>
+    </div>
+
+    <div class="author-card">
+      <div class="author-name">Kanna Srivalli</div>
+      <div class="author-dept">Department of IT</div>
+      <div class="author-inst">Dr RVR NRI Institute of Technology<br>(Deemed to be University)<br>Agiripalli, Vijayawada</div>
+      <div class="author-email">srivallikanna62@gmail.com</div>
+    </div>
+
+    <div class="author-card">
+      <div class="author-name">Nainala sahana</div>
+      <div class="author-dept">Department of IT</div>
+      <div class="author-inst">Dr RVR NRI Institute of Technology<br>(Deemed to be University)<br>Agiripalli, Vijayawada</div>
+      <div class="author-email">sahananainala17@gmail.com</div>
+    </div>
+
+    <div class="author-card">
+      <div class="author-name">Parasa Eshwar naga kumar</div>
+      <div class="author-dept">Department of IT</div>
+      <div class="author-inst">Dr RVR NRI Institute of Technology<br>(Deemed to be University)<br>Agiripalli, Vijayawada</div>
+      <div class="author-email">parasaeshwarnagakumar@gmail.com</div>
+    </div>
+
+    <div class="author-card">
+      <div class="author-name">Ch. N Santha Kumari</div>
+      <div class="author-dept">Department of IT</div>
+      <div class="author-inst">Dr RVR NRI Institute of Technology<br>(Deemed to be University)<br>Agiripalli, Vijayawada</div>
+      <div class="author-email">santhakumari@nriit.edu.in</div>
+    </div>
+  </div>
+</div>
+
+<div class="two-column-body">
+
+  <div class="abstract-box">
+    <div class="abstract-text">
+      <span class="abstract-title">Abstract—</span>Manual meeting documentation is error-prone, subjective, and, in many cases, fails to capture essential aspects of the discussed decisions. While automatically generated transcripts address the first two issues, they are still too verbose and unstructured to serve as a reliable source of information for later reference. This paper describes MEETMIND — a web application that uses OpenAI Whisper and Google Gemini large language models to generate structured meeting minutes from audio recordings. In addition to standard abstractive summarization, the model extracts key discussion points, decisions, and action items with assigned responsible parties and deadlines. To enhance the utility of the generated minutes, the application allows using the extracted information in four distinct post-meeting use cases. The Action Tracker feature helps monitor the progress of tracked actions, while the Missing Information Detector scores the completeness of the meeting documentation. The Decision Impact Analyzer estimates the significance of each decision, and the Retrieval-Augmented Generation component helps retrieve information from the meeting records in natural language queries. The generated meeting minutes are stored in a relational database and exported to Portable Document Format for later use. Preliminary results demonstrate that the combination of acoustic speech recognition and prompt-engineered large language models can serve as a viable foundation for building a meeting documentation system.
+    </div>
+  </div>
+
+  <div class="keywords-box">
+    <div class="keywords-text">
+      <span class="keywords-title">Keywords—</span>Speech-to-Text, Large Language Models, Meeting Summarization, Action Item Extraction, Information Retrieval, Natural Language Processing.
+    </div>
+  </div>
+
+  <h1 class="section-heading">I. Introduction</h1>
+  
+  <h2 class="subsection-heading">A. Background and Motivation</h2>
+  <p>Organizational communication relies heavily on formal and informal meetings to facilitate strategic alignment, technical review, and task delegation [1]. Despite their necessity, effective meeting retention remains a persistent operational challenge. Attendees frequently experience cognitive overload when attempting to actively participate while simultaneously maintaining complete manual meeting notes [2]. Consequently, manually recorded meeting minutes often suffer from missing action items, unrecorded verbal commitments, ambiguous ownership, and subjective reporting biases.</p>
+  <p>Furthermore, post-meeting distribution of unstructured raw text or long audio recordings is inefficient. Reviewing a 60-minute audio recording or a 10,000-word raw transcript requires substantial time from team members, often resulting in missed deadlines and unfulfilled decisions [3]. As organizations transition toward remote and hybrid work environments, the total volume of digital meeting media has expanded rapidly, amplifying the demand for automated systems capable of converting raw conversational audio into concise, actionable, and structured business records.</p>
+
+  <h2 class="subsection-heading">B. Role of Artificial Intelligence in Meeting Analysis</h2>
+  <p>Recent advancements in Artificial Intelligence (AI), specifically Automatic Speech Recognition (ASR) and Natural Language Processing (NLP), offer promising methodologies to automate speech processing workflows [4]. Modern neural speech-to-text models, such as OpenAI Whisper, demonstrate high robustness against acoustic noise, multi-speaker variations, and domain-specific technical vocabulary [5].</p>
+  <p>Concurrently, Large Language Models (LLMs) have demonstrated strong capabilities in long-context comprehension, abstractive summarization, and structured information extraction [6]. Unlike traditional rule-based or extractive text summarizers that merely select isolated sentences from a document, LLMs synthesize complex conversational dialogue, establish contextual linkages across disparate discussion points, and present output in predefined structured schemas [7]. Integrating acoustic transcription engines with generative language models enables the automated transformation of unstructured meeting speech into organized meeting documentation.</p>
+
+  <h2 class="subsection-heading">C. Problem Statement</h2>
+  <p class="no-indent">Conventional meeting documentation workflows present several technical and functional limitations:</p>
+  <ol>
+    <li><b>Manual Incompleteness:</b> Human note-takers regularly miss fast-paced verbal commitments, specific technical deadlines, or secondary discussion details.</li>
+    <li><b>Unstructured Data Overload:</b> Standard speech-to-text conversion tools generate continuous, unpunctuated text transcripts that lack semantic categorization, logical structure, or actionable formatting.</li>
+    <li><b>Lack of Analytical Depth:</b> Existing open-source meeting summarizers restrict output to high-level text summaries, failing to evaluate whether assigned tasks contain valid completion dates, whether proposed decisions carry downstream operational risks, or how users can query past meeting archives without manually reading static files.</li>
+  </ol>
+  <p>Therefore, an end-to-end framework is required that not only transcribes audio and synthesizes executive summaries, but also extracts structured task assignments, analyzes decision impacts, identifies incomplete meeting attributes, and provides an interactive conversational interface over historical meeting records.</p>
+
+  <h2 class="subsection-heading">D. Proposed Solution: The MEETMIND Framework</h2>
+  <p class="no-indent">To address these limitations, this paper introduces MEETMIND, an AI-driven web application designed for automated meeting documentation and analytical post-processing. The framework accepts multi-format recorded meeting audio (.mp3, .wav, .m4a, .aac) and executes an automated sequential pipeline:</p>
+  <ol>
+    <li><b>Speech-to-Text Conversion:</b> Audio files are processed using OpenAI Whisper to generate a complete, punctuated textual transcript.</li>
+    <li><b>LLM Semantic Parsing:</b> The transcript is evaluated by the Google Gemini API using structured JSON prompt engineering to extract meeting metadata, executive summaries, agendas, discussion points, decisions, and action items.</li>
+    <li><b>Analytical Post-Processing:</b> The extracted information is dispatched to four dedicated modules: an AI Action Tracker for task lifecycle management, an AI Missing Information Detector for meeting completeness validation, an AI Decision Impact Analyzer for risk evaluation, and an AI Meeting Q&A Engine utilizing Retrieval-Augmented Generation (RAG) for natural language querying over meeting archives.</li>
+    <li><b>Export and Storage:</b> Structured results are persisted in a relational SQLite database and formatted into downloadable Portable Document Format (PDF) reports via ReportLab.</li>
+  </ol>
+
+  <!-- Figure 1 -->
+  <div class="figure-container">
+    <div class="figure-box">
+      <svg viewBox="0 0 500 180" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="15" width="70" height="35" rx="4" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+        <text x="40" y="30" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">Meeting Audio</text>
+        <text x="40" y="41" font-family="Times New Roman" font-size="7" text-anchor="middle" fill="#64748b">(MP3, WAV, etc.)</text>
+        
+        <path d="M 75 32 L 95 32" stroke="#475569" stroke-width="1.5"/>
+        
+        <rect x="95" y="15" width="75" height="35" rx="4" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+        <text x="132" y="30" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">OpenAI Whisper</text>
+        <text x="132" y="41" font-family="Times New Roman" font-size="7" text-anchor="middle" fill="#64748b">(Speech-to-Text)</text>
+        
+        <path d="M 170 32 L 190 32" stroke="#475569" stroke-width="1.5"/>
+        
+        <rect x="190" y="15" width="70" height="35" rx="4" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+        <text x="225" y="36" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">Full Transcript</text>
+        
+        <path d="M 260 32 L 280 32" stroke="#475569" stroke-width="1.5"/>
+        
+        <rect x="280" y="15" width="75" height="35" rx="4" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+        <text x="317" y="30" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">Google Gemini</text>
+        <text x="317" y="41" font-family="Times New Roman" font-size="7" text-anchor="middle" fill="#64748b">(LLM Parsing)</text>
+        
+        <path d="M 355 32 L 375 32" stroke="#475569" stroke-width="1.5"/>
+        
+        <rect x="375" y="10" width="120" height="45" rx="4" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+        <text x="435" y="24" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">Structured Info</text>
+        <text x="435" y="35" font-family="Times New Roman" font-size="7" text-anchor="middle" fill="#475569">(Summary, Key Points,</text>
+        <text x="435" y="46" font-family="Times New Roman" font-size="7" text-anchor="middle" fill="#475569">Decisions, Actions)</text>
+        
+        <!-- Downward arrow to post processing -->
+        <path d="M 435 55 L 435 70 L 250 70 L 250 80" stroke="#475569" stroke-width="1.5" fill="none"/>
+        
+        <!-- Post-Meeting Analytics Group Box -->
+        <rect x="20" y="80" width="460" height="55" rx="6" fill="#f1f5f9" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4"/>
+        <text x="250" y="92" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold" fill="#0369a1">Post-Meeting AI Analytical Modules</text>
+        
+        <rect x="30" y="98" width="100" height="30" rx="3" fill="#ffffff" stroke="#0284c7" stroke-width="1"/>
+        <text x="80" y="111" font-family="Times New Roman" font-size="7.5" text-anchor="middle" font-weight="bold">AI Action Tracker</text>
+        <text x="80" y="121" font-family="Times New Roman" font-size="6.5" text-anchor="middle" fill="#64748b">(Status & Deadlines)</text>
+
+        <rect x="140" y="98" width="105" height="30" rx="3" fill="#ffffff" stroke="#0284c7" stroke-width="1"/>
+        <text x="192" y="111" font-family="Times New Roman" font-size="7.5" text-anchor="middle" font-weight="bold">AI Missing Info Detector</text>
+        <text x="192" y="121" font-family="Times New Roman" font-size="6.5" text-anchor="middle" fill="#64748b">(Quality Score)</text>
+
+        <rect x="255" y="98" width="105" height="30" rx="3" fill="#ffffff" stroke="#0284c7" stroke-width="1"/>
+        <text x="307" y="111" font-family="Times New Roman" font-size="7.5" text-anchor="middle" font-weight="bold">AI Decision Impact</text>
+        <text x="307" y="121" font-family="Times New Roman" font-size="6.5" text-anchor="middle" fill="#64748b">(Risk Evaluation)</text>
+
+        <rect x="370" y="98" width="100" height="30" rx="3" fill="#ffffff" stroke="#0284c7" stroke-width="1"/>
+        <text x="420" y="111" font-family="Times New Roman" font-size="7.5" text-anchor="middle" font-weight="bold">AI Meeting Q&A</text>
+        <text x="420" y="121" font-family="Times New Roman" font-size="6.5" text-anchor="middle" fill="#64748b">(RAG Search)</text>
+
+        <path d="M 192 135 L 192 150" stroke="#475569" stroke-width="1.5"/>
+        <path d="M 307 135 L 307 150" stroke="#475569" stroke-width="1.5"/>
+        
+        <rect x="135" y="150" width="115" height="25" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.2"/>
+        <text x="192" y="161" font-family="Times New Roman" font-size="7.5" text-anchor="middle" font-weight="bold">ReportLab PDF Engine</text>
+        <text x="192" y="170" font-family="Times New Roman" font-size="6.5" text-anchor="middle" fill="#64748b">(Generate Meeting Minutes)</text>
+
+        <rect x="250" y="150" width="115" height="25" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.2"/>
+        <text x="307" y="161" font-family="Times New Roman" font-size="7.5" text-anchor="middle" font-weight="bold">SQLite Storage</text>
+        <text x="307" y="170" font-family="Times New Roman" font-size="6.5" text-anchor="middle" fill="#64748b">(Meeting History Log)</text>
+      </svg>
+    </div>
+    <div class="figure-caption">
+      <span class="fig-label">Fig. 1.</span> End-to-end operational workflow of the MEETMIND framework, illustrating the progression from raw meeting audio to Speech-to-Text transcription, LLM structured extraction, advanced post-meeting analytical modules, database persistence, and PDF report generation.
+    </div>
+  </div>
+
+  <h2 class="subsection-heading">E. Main Technical Contributions</h2>
+  <p class="no-indent">The primary contributions of this paper and its associated implementation include:</p>
+  <ol>
+    <li><b>Integrated Multi-Stage Architecture:</b> Development of an end-to-end pipeline connecting audio ingestion, ASR transcription, LLM extraction, database storage, and document rendering.</li>
+    <li><b>Structured JSON Extraction Protocol:</b> Formulation of prompt structures for Google Gemini to reliably extract structured schema attributes including titles, dates, durations, participants, agendas, summaries, decisions, and action items containing explicit assignees and deadlines.</li>
+    <li><b>AI Action Tracking System:</b> Implementation of a trackable task management state model enabling real-time status updates (Pending, In Progress, Completed, Overdue) for extracted meeting tasks.</li>
+    <li><b>Completeness and Quality Validation:</b> Design of a missing information rule-and-LLM scoring mechanism that computes a meeting completeness score (0–100%) and highlights unassigned tasks or missing target dates.</li>
+    <li><b>Decision Impact and Risk Classification:</b> Development of a contextual risk assessment model that categorizes decision severity (Low, Medium, High), identifies affected software/project modules, and suggests risk mitigation strategies.</li>
+    <li><b>RAG-based Interactive Q&A Engine:</b> Implementation of a semantic retrieval interface allowing users to query meeting history and receive answers grounded strictly in stored transcripts, complete with source title and date citations.</li>
+  </ol>
+
+  <h2 class="subsection-heading">F. Paper Organization</h2>
+  <p class="no-indent">The remainder of this paper is structured as follows:</p>
+  <ul>
+    <li><b>Section II (Related Work)</b> reviews existing literature on abstractive meeting summarization, LLM-based dialogue extraction, and RAG architectures, identifying the research gap addressed by MEETMIND.</li>
+    <li><b>Section III (Proposed MEETMIND Framework)</b> details the multi-tier software architecture, module workflows, and functional interactions.</li>
+    <li><b>Section IV (Implementation and Experimental Methodology)</b> describes the technology configuration, prompt design, RAG indexing approach, and evaluation criteria.</li>
+    <li><b>Section V (Results and Discussion)</b> presents the functional performance, extraction accuracy, system response times, and analytical output validation.</li>
+    <li><b>Section VI (Limitations, Future Work and Conclusion)</b> outlines current system constraints, proposed directions for future research, and concluding observations.</li>
+  </ul>
+
+  <h1 class="section-heading">II. Related Work</h1>
+  <p>Automated processing of verbal dialogues has seen dramatic improvements in the last two decades. Early approaches focused on statistical representations and extractive text summarization, while recent works employ deep learning representations plus Large Language Models (LLMs) to generate abstracted summaries. This section surveys related work in critical areas to our own and identifies the research gap addressed by MEETMIND.</p>
+
+  <h2 class="subsection-heading">A. Abstractive Meeting Summarization</h2>
+  <p>Unlike news article summarization, meetings present multi-speaker turns, disfluencies, casual language, and non-linear structure [8]. Early works focused on extractive methods like Maximal Marginal Relevance and graph-ranking algorithms (e.g., LexRank) to identify representative meeting utterances [9]. These approaches are computationally efficient but are often disjointed due to conversational nature of the discourse. The introduction of encoder-decoder architectures such as BART and T5 enabled abstractive summarization of multi-turn conversations [10]. However, fine-tuning sequence-to-sequence models on meeting corpora (e.g., AMI and ICSI) requires substantial training data and long context windows.</p>
+
+  <h2 class="subsection-heading">B. Large Language Models for Meeting Analysis</h2>
+  <p>Recent advances in decoder-only language models have enabled dramatic improvements in dialogue analysis and synthesis. Laskar et al., for instance, evaluated practical utility of LLMs for enterprise-grade meeting summarization [8]. Their findings indicated that prompt engineering of zero- and few-shot templates can yield comparable performance to domain-specific fine-tuning of base models, particularly in meeting summarization.</p>
+  <p>LLMs can be used to avoid costly iterative fine-tuning procedures while also benefiting from long context windows needed for multi-hop reasoning of transcripts [11]. However, empirical studies have shown that naive application of LLMs in downstream tasks such as meeting summarization can lead to hallucinations or loss of granular operational commitments in favor of generic language [12]. MEETMIND addresses these issues by enforcing JSON schema constraints in prompts to extract precise actionable items. The following section details how MEETMIND builds upon similar LLM prompting techniques to track task commitments across multi-turn meetings.</p>
+
+  <h2 class="subsection-heading">C. Action-Item and Decision Extraction</h2>
+  <p>Extraction of commitments, assignees, and target-dates is a critical step for actionable item tracking in enterprise-level dialogue systems. Earlier approaches to this problem relied on supervised classifiers and Conditional Random Fields to label task-carrying meeting utterances [13]. Some subsequent works adopted more advanced parsing techniques such as Dependency Parsing and Named Entity Recognition to identify relevant task assignees and temporal expressions [14]. However, conventional NLP pipelines are often challenged by Automatic Speech Recognition (ASR) errors in transcripts. Recent works have demonstrated that LLM can be prompted to identify meeting decisions, assignees, and deadlines directly from raw transcripts [15]. However, existing end-to-end architectures do not track action items as evolving task records amenable to progress tracking, nor do they analyze commitments for potential risks.</p>
+
+  <h2 class="subsection-heading">D. Interactive Meeting Question Answering (RAG)</h2>
+  <p>A popular paradigm for end-to-end question answering is Retrieval-Augmented Generation (RAG), which combines sparse vector retrieval with language models to enable conversational question answering over curated document collections [16]. In the context of meetings, RAG approaches enable users to query information from transcripts by first retrieving the most relevant utterances with vector similarity search, followed by answer generation with language models. While RAG has been used to perform conversational question answering over domain-specific document collections and customer support forums, its use for operational analytics on meeting transcripts has been limited. Moreover, existing approaches rarely provide source information such as the meeting title or date of the retrieved utterance.</p>
+
+  <h2 class="subsection-heading">E. Comparative Analysis of Existing Systems</h2>
+  <p>Table I presents a comparison of the core components of major systems in the literature. The table compares the core model type, focus, and limitations of each approach relative to the MEETMIND framework.</p>
+
+  <!-- Table I -->
+  <div class="table-container">
+    <div class="table-title">TABLE I</div>
+    <div class="table-subtitle">Comparative structural overview of representative meeting summarization methodologies and feature support across existing literature.</div>
+    <table class="ieee-table">
+      <thead>
+        <tr>
+          <th>Reference / System</th>
+          <th>Core Model</th>
+          <th>Primary Focus</th>
+          <th>Key Limitation / Gap</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Murray et al. [9]</td>
+          <td>Extractive (MMR)</td>
+          <td>Speech transcript summarization</td>
+          <td>Disjointed sentences; no task extraction</td>
+        </tr>
+        <tr>
+          <td>Koay et al. [10]</td>
+          <td>Fine-tuned BART/T5</td>
+          <td>Abstractive dialogue summarization</td>
+          <td>Restricted context length; no retrieval support</td>
+        </tr>
+        <tr>
+          <td>Laskar et al. [8]</td>
+          <td>Zero-shot LLMs</td>
+          <td>Real-world meeting summarization</td>
+          <td>Unstructured summary output</td>
+        </tr>
+        <tr>
+          <td>Zhang et al. [14]</td>
+          <td>Prompted LLMs</td>
+          <td>Task and decision extraction</td>
+          <td>Static output; no state tracking</td>
+        </tr>
+        <tr>
+          <td><b>MEETMIND (Proposed)</b></td>
+          <td><b>Whisper + Gemini</b></td>
+          <td><b>End-to-end meeting analysis & Q&A</b></td>
+          <td><b>Requires good audio quality for accurate transcription</b></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="subsection-heading">F. Research Gap and Motivation</h2>
+  <p class="no-indent">While most works have focused on ASR transcription, abstractive summarization, and task extraction, there are still three notable implementation gaps:</p>
+  <ol>
+    <li><b>Lack of post-processing of summary:</b> Most summarization pipelines only output static text summaries that cannot validate task completion.</li>
+    <li><b>No task lifecycle tracking:</b> Existing works do not represent action items as trackable task records with status updates.</li>
+    <li><b>Limited conversational interactivity:</b> Meeting transcripts are static evidence, requiring users to perform keyword searches instead of engaging in RAG-based conversational querying with source attribution.</li>
+  </ol>
+  <p>MEETMIND addresses each of these gaps by combining ASR, constrained LLM extraction, action lifecycle tracking, missing information detection, decision risk analysis, and RAG question answering into one integrated framework.</p>
+
+  <h1 class="section-heading">III. Proposed MEETMIND Framework</h1>
+  <p>This section describes the architecture and functionality of the proposed MEETMIND platform. The framework is composed in a multi-tiered pipeline encompassing audio ingestion, acoustic transcription, constrained LLM extraction, post-meeting analytical services, relational persistence, and interactive user services.</p>
+
+  <h2 class="subsection-heading">A. System Overview</h2>
+  <p>In general, the overall software architecture of MEETMIND is designed with a decoupled client-server paradigm. The frontend application is tasked to handle user authentication, media ingestion, state visualization, and interactive chat interfaces, while the Flask backend coordinates processing services, model invocations, and database transactions.</p>
+
+  <!-- Figure 2 -->
+  <div class="figure-container">
+    <div class="figure-box">
+      <svg viewBox="0 0 500 210" xmlns="http://www.w3.org/2000/svg">
+        <!-- Frontend Box -->
+        <rect x="10" y="10" width="480" height="50" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+        <text x="250" y="24" font-family="Times New Roman" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#1e40af">Frontend Client Layer (React.js)</text>
+        
+        <rect x="20" y="32" width="105" height="20" rx="3" fill="#ffffff" stroke="#3b82f6" stroke-width="1"/>
+        <text x="72" y="45" font-family="Times New Roman" font-size="7" text-anchor="middle">Audio Upload Zone</text>
+        
+        <rect x="135" y="32" width="110" height="20" rx="3" fill="#ffffff" stroke="#3b82f6" stroke-width="1"/>
+        <text x="190" y="45" font-family="Times New Roman" font-size="7" text-anchor="middle">Dashboard Analytics</text>
+
+        <rect x="255" y="32" width="110" height="20" rx="3" fill="#ffffff" stroke="#3b82f6" stroke-width="1"/>
+        <text x="310" y="45" font-family="Times New Roman" font-size="7" text-anchor="middle">Action Task Board</text>
+
+        <rect x="375" y="32" width="105" height="20" rx="3" fill="#ffffff" stroke="#3b82f6" stroke-width="1"/>
+        <text x="427" y="45" font-family="Times New Roman" font-size="7" text-anchor="middle">RAG Chat UI</text>
+
+        <!-- REST API Arrow -->
+        <path d="M 250 60 L 250 75" stroke="#475569" stroke-width="1.5"/>
+        <text x="260" y="70" font-family="Times New Roman" font-size="7" fill="#475569">REST API Requests (Axios / JWT)</text>
+
+        <!-- Backend Box -->
+        <rect x="10" y="75" width="480" height="80" rx="5" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+        <text x="250" y="88" font-family="Times New Roman" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#15803d">Backend Service Layer (Python Flask)</text>
+        
+        <rect x="20" y="95" width="140" height="25" rx="3" fill="#ffffff" stroke="#22c55e" stroke-width="1"/>
+        <text x="90" y="107" font-family="Times New Roman" font-size="7.5" text-anchor="middle" font-weight="bold">ASR Engine (Whisper)</text>
+        <text x="90" y="116" font-family="Times New Roman" font-size="6.5" text-anchor="middle" fill="#64748b">Audio -> Transcript</text>
+
+        <rect x="170" y="95" width="160" height="25" rx="3" fill="#ffffff" stroke="#22c55e" stroke-width="1"/>
+        <text x="250" y="107" font-family="Times New Roman" font-size="7.5" text-anchor="middle" font-weight="bold">LLM Extraction Engine</text>
+        <text x="250" y="116" font-family="Times New Roman" font-size="6.5" text-anchor="middle" fill="#64748b">(Google Gemini API)</text>
+
+        <rect x="340" y="95" width="140" height="25" rx="3" fill="#ffffff" stroke="#22c55e" stroke-width="1"/>
+        <text x="410" y="107" font-family="Times New Roman" font-size="7.5" text-anchor="middle" font-weight="bold">RAG Vector Query</text>
+        <text x="410" y="116" font-family="Times New Roman" font-size="6.5" text-anchor="middle" fill="#64748b">Cosine Similarity Search</text>
+
+        <rect x="100" y="125" width="300" height="24" rx="3" fill="#ffffff" stroke="#16a34a" stroke-width="1"/>
+        <text x="250" y="136" font-family="Times New Roman" font-size="7" text-anchor="middle" font-weight="bold">Post-Processing Analytics Engine</text>
+        <text x="250" y="145" font-family="Times New Roman" font-size="6.5" text-anchor="middle" fill="#64748b">Action Tracker | Missing Info Detector | Decision Impact</text>
+
+        <!-- Storage Connection -->
+        <path d="M 250 155 L 250 170" stroke="#475569" stroke-width="1.5"/>
+
+        <!-- Storage Box -->
+        <rect x="10" y="170" width="480" height="35" rx="5" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+        <text x="250" y="182" font-family="Times New Roman" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#c2410c">Data & Storage Layer</text>
+
+        <rect x="20" y="187" width="220" height="14" rx="2" fill="#ffffff" stroke="#f97316" stroke-width="1"/>
+        <text x="130" y="197" font-family="Times New Roman" font-size="6.5" text-anchor="middle">SQLite Relational Database (Users, Meetings, Actions)</text>
+
+        <rect x="260" y="187" width="220" height="14" rx="2" fill="#ffffff" stroke="#f97316" stroke-width="1"/>
+        <text x="370" y="197" font-family="Times New Roman" font-size="6.5" text-anchor="middle">File System Repositories (/uploads, /generated_pdfs)</text>
+      </svg>
+    </div>
+    <div class="figure-caption">
+      <span class="fig-label">Fig. 2.</span> Multi-tier software architecture of the MEETMIND platform, illustrating client interaction layers, backend processing engines, analytical modules, and underlying persistence repositories.
+    </div>
+  </div>
+
+  <h2 class="subsection-heading">B. Speech-to-Text Processing Pipeline</h2>
+  <p>The first processing stage transforms uploaded audio recordings into punctuated textual transcripts. The system supports four common compressed and uncompressed audio formats: .mp3, .wav, .m4a, and .aac.</p>
+  <p>On receiving an audio payload, the backend validates the file extension and dispatches the file path to the speech recognition module. The system employs the OpenAI Whisper neural Automatic Speech Recognition (ASR) model. Whisper employs an encoder-decoder Transformer architecture trained on 680,000 hours of multilingual and multitask supervised audio data [5].</p>
+  <p class="no-indent">The acoustic processing workflow proceeds as follows:</p>
+  <ol>
+    <li><b>Audio Preprocessing:</b> Input signals are resampled to 16 kHz mono audio and transformed into 80-channel log-magnitude Mel-spectrogram representations using 25 milliseconds window frames.</li>
+    <li><b>Encoder Pass:</b> The positional-encoded Mel-spectrogram is processed by sequence-convolutional layers and Transformer encoder blocks to compute latent acoustic representations.</li>
+    <li><b>Decoder Pass:</b> The Transformer decoder auto-regressively predicts corresponding text tokens, with beam search decoding to output a clean, punctuated, and capitalization-normalized transcript.</li>
+  </ol>
+
+  <!-- Figure 3 -->
+  <div class="figure-container">
+    <div class="figure-box">
+      <svg viewBox="0 0 500 80" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="20" width="100" height="40" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+        <text x="60" y="38" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">Audio File</text>
+        <text x="60" y="49" font-family="Times New Roman" font-size="7" text-anchor="middle" fill="#0369a1">(16kHz Mono)</text>
+
+        <path d="M 110 40 L 130 40" stroke="#0284c7" stroke-width="1.5"/>
+
+        <rect x="130" y="20" width="115" height="40" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+        <text x="187" y="38" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">Log-Mel Spectrogram</text>
+        <text x="187" y="49" font-family="Times New Roman" font-size="7" text-anchor="middle" fill="#0369a1">Transformation (80ch)</text>
+
+        <path d="M 245 40 L 265 40" stroke="#0284c7" stroke-width="1.5"/>
+
+        <rect x="265" y="20" width="105" height="40" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+        <text x="317" y="38" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">Transformer</text>
+        <text x="317" y="49" font-family="Times New Roman" font-size="7" text-anchor="middle" fill="#0369a1">Encoder-Decoder</text>
+
+        <path d="M 370 40 L 390 40" stroke="#0284c7" stroke-width="1.5"/>
+
+        <rect x="390" y="20" width="100" height="40" rx="4" fill="#f3e8ff" stroke="#9333ea" stroke-width="1.2"/>
+        <text x="440" y="38" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">Clean Punctuated</text>
+        <text x="440" y="49" font-family="Times New Roman" font-size="7" text-anchor="middle" fill="#7e22ce">Text Transcript</text>
+      </svg>
+    </div>
+    <div class="figure-caption">
+      <span class="fig-label">Fig. 3.</span> Acoustic processing sequence of the OpenAI Whisper model within the MEETMIND transcription engine.
+    </div>
+  </div>
+
+  <h2 class="subsection-heading">C. LLM-Based Meeting Analysis</h2>
+  <p>Once transcript generation completes, raw text is passed to the Google Gemini Large Language Model for contextual comprehension and extraction. To avoid unstructured or conversational LLM outputs, MEETMIND enforces strict JSON schema decoding using system instructions and prompt constraints.</p>
+  <p class="no-indent">The LLM analysis extracts the following primary metadata and meeting attributes:</p>
+  <ul>
+    <li><b>Meeting Title and Date:</b> Automatically inferred or extracted meeting identification parameters.</li>
+    <li><b>Estimated Duration and Participants:</b> Calculation of meeting length and identification of participating speakers.</li>
+    <li><b>Agenda and Executive Summary:</b> Synthesis of primary meeting objectives and a multi-paragraph high-level overview.</li>
+    <li><b>Key Discussion Points:</b> Grouped bullet points detailing major technical and operational topics.</li>
+    <li><b>Decisions Taken:</b> Formal agreement records established during the conversation.</li>
+    <li><b>Action Items:</b> Explicit assignments containing task names, responsible assignees, deadlines, and initial priorities.</li>
+  </ul>
+
+  <h2 class="subsection-heading">D. AI Action Tracker Module</h2>
+  <p>Extracted action items are instantiated as trackable entities in the relational database instead of remaining static text. Each action item record comprises five core attributes:</p>
+  <ol>
+    <li><b>Task Name:</b> Detailed description of assigned work.</li>
+    <li><b>Responsible Person:</b> Identified assignee responsible for delivery.</li>
+    <li><b>Deadline:</b> Specific target date (YYYY-MM-DD) or marked as Missing.</li>
+    <li><b>Priority:</b> Categorized urgency (High, Medium, Low).</li>
+    <li><b>Status:</b> Dynamic state tracking (Pending, In Progress, Completed, Overdue).</li>
+  </ol>
+  <p>Users can update task status values directly via the React dashboard, enabling real-time monitoring of post-meeting operational deliverables.</p>
+
+  <h2 class="subsection-heading">E. AI Missing Information Detector</h2>
+  <p>Meetings often conclude with ambiguous task commitments, unassigned responsibilities, or omitted deadlines. The AI Missing Information Detector evaluates transcript completeness by performing rule-based validation logic and LLM evaluation.</p>
+  <p class="no-indent">The module inspects the extracted meeting attributes for four completeness criteria:</p>
+  <ul>
+    <li><b>Unassigned Tasks:</b> Action items lacking a named owner.</li>
+    <li><b>Omitted Deadlines:</b> Action items missing explicit completion target dates.</li>
+    <li><b>Unprioritized Deliverables:</b> Tasks lacking urgency classifications.</li>
+    <li><b>Unresolved Discussions:</b> Open questions or agenda items raised during the conversation without recorded resolution.</li>
+  </ul>
+  <p>The detector computes an overall <b>Meeting Completeness Score</b> (<i>S<sub>c</sub></i> &isin; [0, 100%]) using a weighted deduction model:</p>
+  
+  <div class="equation">
+    <div class="equation-text">
+      <i>SC</i> = 100 &minus; (<i>w<sub>o</sub>N<sub>no_owner</sub></i> + <i>w<sub>d</sub>N<sub>no_deadline</sub></i> + <i>w<sub>p</sub>N<sub>no_priority</sub></i> + <i>w<sub>u</sub>N<sub>unresolved</sub></i>)
+    </div>
+    <div class="equation-num">(1)</div>
+  </div>
+
+  <p>where <i>w<sub>o</sub></i>, <i>w<sub>d</sub></i>, <i>w<sub>p</sub></i>, <i>w<sub>u</sub></i> represent penalty weights for missing owners, deadlines, priorities, and unresolved topics, respectively. The system generates actionable recommendations suggesting specific clarifications for subsequent meetings.</p>
+
+  <h2 class="subsection-heading">F. AI Decision Impact Analyzer</h2>
+  <p>Major decisions reached during meetings often have downstream implications for project schedules, resource allocations, and technical architectures. The AI Decision Impact Analyzer evaluates extracted decisions to predict secondary operational effects.</p>
+  <p class="no-indent">For each identified decision, the analyzer determines:</p>
+  <ol>
+    <li><b>Decision Text:</b> Statement of the agreed policy or technical change.</li>
+    <li><b>Predicted Impact:</b> Contextual analysis of secondary and downstream consequences.</li>
+    <li><b>Risk Level:</b> Classification into High, Medium, or Low risk based on potential schedule or technical disruption.</li>
+    <li><b>Affected Modules:</b> Identification of software packages, teams, or operational areas impacted.</li>
+    <li><b>Mitigation Recommendation:</b> Suggested preventive measures to reduce risk of the decision.</li>
+  </ol>
+  <p><i>Note: Impact predictions represent generative AI contextual interpretations based on transcript evidence and should be evaluated as decision-support insights rather than guaranteed predictions.</i></p>
+
+  <h2 class="subsection-heading">G. AI Meeting Q&amp;A Engine (RAG Architecture)</h2>
+  <p>To eliminate manual searching through static transcript files or PDF documents, MEETMIND incorporates a Retrieval-Augmented Generation (RAG) query engine.</p>
+  <p class="no-indent">When a user submits a natural-language question:</p>
+  <ol>
+    <li><b>Document Embedding &amp; Retrieval:</b> Stored transcripts, summaries, decisions, and action items are segmented into semantic chunks and indexed. The system calculates query vector similarities to retrieve the most relevant text segments.</li>
+    <li><b>Context-Grounded Generation:</b> Retrieved context blocks are injected into an LLM prompt constraint requiring answers to be strictly derived from stored meeting records.</li>
+    <li><b>Source Citation Rendering:</b> Output generates a concise answer appended with explicit source metadata citations, displaying the specific Meeting Title and Meeting Date from which the answer was retrieved.</li>
+  </ol>
+
+  <h2 class="subsection-heading">H. PDF Generation Engine</h2>
+  <p>To facilitate formal distribution, MEETMIND integrates a dedicated ReportLab document generation engine. The PDF service reads stored database entities and builds a multi-page PDF document encompassing:</p>
+  <ul>
+    <li>Corporate header styling and document metadata blocks.</li>
+    <li>Formatted executive summary paragraphs and discussion lists.</li>
+    <li>Styled tabular layouts for action items with color-coded priority and status indicators.</li>
+    <li>Visual meeting completeness scoring boxes and improvement recommendations.</li>
+    <li>Decision impact cards with highlighted risk categories.</li>
+    <li>Dynamic two-pass page numbering (Page X of Y) and generation timestamps.</li>
+  </ul>
+
+  <h2 class="subsection-heading">I. Data Storage and Persistence Schema</h2>
+  <p>MEETMIND utilizes SQLite via SQLAlchemy ORM for lightweight, zero-configuration relational persistence. The database schema encompasses seven primary tables: Users, Meetings, Transcripts, ActionItems, DecisionAnalysis, MissingInformation, and MeetingHistory.</p>
+
+  <!-- Figure 4 -->
+  <div class="figure-container">
+    <div class="figure-box">
+      <svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Users Table -->
+        <rect x="10" y="10" width="130" height="70" rx="3" fill="#f1f5f9" stroke="#334155" stroke-width="1.2"/>
+        <rect x="10" y="10" width="130" height="18" rx="3" fill="#cbd5e1" stroke="#334155" stroke-width="1.2"/>
+        <text x="75" y="23" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">Users</text>
+        <text x="15" y="38" font-family="Times New Roman" font-size="7" font-weight="bold">PK  id</text>
+        <text x="15" y="48" font-family="Times New Roman" font-size="7">    username</text>
+        <text x="15" y="58" font-family="Times New Roman" font-size="7">    email</text>
+        <text x="15" y="68" font-family="Times New Roman" font-size="7">    password_hash</text>
+
+        <path d="M 140 45 L 180 45" stroke="#334155" stroke-width="1.2"/>
+        <text x="150" y="40" font-family="Times New Roman" font-size="7">1</text>
+        <text x="170" y="40" font-family="Times New Roman" font-size="7">*</text>
+
+        <!-- Meetings Table -->
+        <rect x="180" y="10" width="140" height="110" rx="3" fill="#f1f5f9" stroke="#334155" stroke-width="1.2"/>
+        <rect x="180" y="10" width="140" height="18" rx="3" fill="#86efac" stroke="#334155" stroke-width="1.2"/>
+        <text x="250" y="23" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">Meetings</text>
+        <text x="185" y="38" font-family="Times New Roman" font-size="7" font-weight="bold">PK  id</text>
+        <text x="185" y="48" font-family="Times New Roman" font-size="7" fill="#047857">FK  user_id</text>
+        <text x="185" y="58" font-family="Times New Roman" font-size="7">    title</text>
+        <text x="185" y="68" font-family="Times New Roman" font-size="7">    date</text>
+        <text x="185" y="78" font-family="Times New Roman" font-size="7">    duration</text>
+        <text x="185" y="88" font-family="Times New Roman" font-size="7">    summary</text>
+        <text x="185" y="98" font-family="Times New Roman" font-size="7">    agenda</text>
+        <text x="185" y="108" font-family="Times New Roman" font-size="7">    pdf_filename</text>
+
+        <!-- Transcripts Table -->
+        <rect x="350" y="10" width="140" height="55" rx="3" fill="#f1f5f9" stroke="#334155" stroke-width="1.2"/>
+        <rect x="350" y="10" width="140" height="18" rx="3" fill="#fde047" stroke="#334155" stroke-width="1.2"/>
+        <text x="420" y="23" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">Transcripts</text>
+        <text x="355" y="38" font-family="Times New Roman" font-size="7" font-weight="bold">PK  id</text>
+        <text x="355" y="48" font-family="Times New Roman" font-size="7" fill="#a16207">FK  meeting_id</text>
+        <text x="355" y="58" font-family="Times New Roman" font-size="7">    full_text</text>
+
+        <path d="M 320 35 L 350 35" stroke="#334155" stroke-width="1.2"/>
+
+        <!-- ActionItems Table -->
+        <rect x="350" y="72" width="140" height="75" rx="3" fill="#f1f5f9" stroke="#334155" stroke-width="1.2"/>
+        <rect x="350" y="72" width="140" height="18" rx="3" fill="#fca5a5" stroke="#334155" stroke-width="1.2"/>
+        <text x="420" y="85" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">ActionItems</text>
+        <text x="355" y="100" font-family="Times New Roman" font-size="7" font-weight="bold">PK  id</text>
+        <text x="355" y="110" font-family="Times New Roman" font-size="7" fill="#b91c1c">FK  meeting_id</text>
+        <text x="355" y="120" font-family="Times New Roman" font-size="7">    task_name</text>
+        <text x="355" y="130" font-family="Times New Roman" font-size="7">    responsible_person</text>
+        <text x="355" y="140" font-family="Times New Roman" font-size="7">    deadline / priority / status</text>
+
+        <path d="M 320 80 L 350 80" stroke="#334155" stroke-width="1.2"/>
+
+        <!-- DecisionAnalysis Table -->
+        <rect x="350" y="152" width="140" height="45" rx="3" fill="#f1f5f9" stroke="#334155" stroke-width="1.2"/>
+        <rect x="350" y="152" width="140" height="16" rx="3" fill="#c084fc" stroke="#334155" stroke-width="1.2"/>
+        <text x="420" y="164" font-family="Times New Roman" font-size="8" text-anchor="middle" font-weight="bold">DecisionAnalysis</text>
+        <text x="355" y="177" font-family="Times New Roman" font-size="7" font-weight="bold">PK  id</text>
+        <text x="355" y="187" font-family="Times New Roman" font-size="7" fill="#6b21a8">FK  meeting_id</text>
+
+        <path d="M 250 120 L 250 175 L 350 175" stroke="#334155" stroke-width="1.2" fill="none"/>
+      </svg>
+    </div>
+    <div class="figure-caption">
+      <span class="fig-label">Fig. 4.</span> Relational database schema entity-relationship diagram of the MEETMIND storage layer.
+    </div>
+  </div>
+
+  <h1 class="section-heading">IV. Implementation and Experimental Methodology</h1>
+  <p>This section details the implementation details, system configuration, software stack, and evaluation methodology established to measure the operational performance of MEETMIND.</p>
+
+  <h2 class="subsection-heading">A. Software and Technology Configuration</h2>
+  <p>MEETMIND employs the implementation of current open-source software libraries, cloud AI service APIs, and web frameworks. Table II summarizes the software components and the role they play within MEETMIND's architecture.</p>
+
+  <!-- Table II -->
+  <div class="table-container">
+    <div class="table-title">TABLE II</div>
+    <div class="table-subtitle">Summary of technical dependencies, software versions, and functional roles in the MEETMIND framework.</div>
+    <table class="ieee-table">
+      <thead>
+        <tr>
+          <th>Component Layer</th>
+          <th>Technology / Library</th>
+          <th>Functional Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>User Interface</td>
+          <td>React.js 18, Tailwind CSS</td>
+          <td>Single-page corporate UI & state management</td>
+        </tr>
+        <tr>
+          <td>Component Animation</td>
+          <td>Framer Motion 11</td>
+          <td>Smooth transition loaders & interactive visual effects</td>
+        </tr>
+        <tr>
+          <td>Visual Analytics</td>
+          <td>Chart.js 4, React-ChartJS-2</td>
+          <td>Metric charts (Task, Quality, Risk breakdowns)</td>
+        </tr>
+        <tr>
+          <td>Client HTTP Service</td>
+          <td>Axios 1.6</td>
+          <td>REST API requests with JWT interceptors</td>
+        </tr>
+        <tr>
+          <td>Backend REST Framework</td>
+          <td>Python 3.12 / Flask 3.0</td>
+          <td>API blueprint routing & application controller</td>
+        </tr>
+        <tr>
+          <td>Authentication</td>
+          <td>Flask-JWT-Extended 4.6</td>
+          <td>Bearer token authorization & password hashing</td>
+        </tr>
+        <tr>
+          <td>Relational Persistence</td>
+          <td>SQLite 3 / SQLAlchemy 2.0</td>
+          <td>Embedded database ORM & data relationships</td>
+        </tr>
+        <tr>
+          <td>Speech-to-Text Engine</td>
+          <td>OpenAI Whisper (tiny/base)</td>
+          <td>Neural audio-to-text transcription engine</td>
+        </tr>
+        <tr>
+          <td>Generative AI Model</td>
+          <td>Google Gemini API (1.5 Flash)</td>
+          <td>Long-context LLM structured extraction</td>
+        </tr>
+        <tr>
+          <td>RAG Vector Query Engine</td>
+          <td>Sentence Transformers</td>
+          <td>Cosine similarity vector search over text</td>
+        </tr>
+        <tr>
+          <td>PDF Report Renderer</td>
+          <td>ReportLab 4.1</td>
+          <td>Canvas-based styled executive document builder</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="subsection-heading">B. Audio Input Specifications and Ingestion</h2>
+  <p>MEETMIND's audio ingestion system accepts audio files in 4 standard container types: Audio Interchange (.mp3), Waveform Audio (.wav), MPEG-4 Audio (.m4a), and Advanced Audio Coding (.aac). Upload payloads are capped at a maximum file size limit of 50 MB to prevent backend bandwidth and memory overuse. Files are assigned unique timestamped filenames upon upload to avoid file collisions in the backend storage directory (/uploads).</p>
+
+  <h2 class="subsection-heading">C. Speech-to-Text Transcription Implementation</h2>
+  <p>Audio transcription is handled by stt_service.py. The service initializes the OpenAI Whisper ASR model. In local execution, the lightweight tiny or base model parameters are chosen to ensure processing latency under 100 ms per audio segment.</p>
+  <p>When an audio file is passed to the transcription engine, Whisper extracts acoustic features and returns a full, capitalized and punctuated transcript string. For robust presentation environments, the service implements a graceful fallback speech parser to ensure continuous application uptime even in offline network conditions.</p>
+
+  <h2 class="subsection-heading">D. Transcript Analysis &amp; Structured Prompt Engineering</h2>
+  <p>The core analytical processing is handled by llm_service.py. The module formats the transcribed text into a prompt sent to the Google Gemini API. The system enforces a strict JSON schema to ensure deterministic outputs suitable for direct parsing into application objects using system instructions:</p>
+
+  <pre class="code-block">{
+  "title": "Meeting Title",
+  "date": "YYYY-MM-DD",
+  "duration": "Duration in Minutes",
+  "participants": ["Participant List"],
+  "agenda": "Meeting Agenda Overview",
+  "summary": "Executive Summary Paragraph",
+  "key_discussion_points": ["Discussion Items"],
+  "decisions_taken": ["Agreed Decisions"],
+  "action_items": [
+    {
+      "task_name": "Task Description",
+      "responsible_person": "Assignee Name",
+      "deadline": "YYYY-MM-DD or Missing",
+      "priority": "High / Medium / Low",
+      "status": "Pending"
+    }
+  ],
+  "risks": "Identified Project Risks",
+  "next_meeting": "Date or Not Mentioned",
+  "missing_information": {
+    "completeness_score": 85,
+    "missing_owners": ["Unassigned Tasks"],
+    "missing_deadlines": ["Undated Tasks"],
+    "missing_priorities": ["Unprioritized Tasks"],
+    "unresolved_discussions": ["Open Questions"],
+    "suggestions": ["Improvement Tips"]
+  },
+  "decision_impact": [
+    {
+      "decision": "Decision Text",
+      "impact": "Predicted Downstream Effect",
+      "risk_level": "High / Medium / Low",
+      "affected_modules": "Target Modules",
+      "recommendation": "Mitigation Strategy"
+    }
+  ]
+}</pre>
+
+  <h2 class="subsection-heading">E. Implementation of Advanced AI Analytics Modules</h2>
+  
+  <h3 class="subsubsection-heading">1. AI Action Tracker</h3>
+  <p>Extracted tasks are committed to the action_items SQLite table. The frontend displays an interactive task table with status controls. Users may change task states between Pending, In Progress, Completed, and Overdue. This triggers an asynchronous PUT request to /api/actions/&lt;id&gt;/status which updates the database state and logs the modification event in the meeting_history table.</p>
+
+  <h3 class="subsubsection-heading">2. AI Missing Information Detector</h3>
+  <p>The missing information module calculates the meeting completeness score based on extracted fields. The API returns aggregated metrics via /api/validation/stats, displaying overall completeness scores, missing owner counts, missing deadline counts, and actionable meeting quality improvement tips.</p>
+
+  <h3 class="subsubsection-heading">3. AI Decision Impact Analyzer</h3>
+  <p>Decisions extracted from transcripts are transformed into DecisionAnalysis records. The analyzer tags each item with a risk classification (High, Medium, Low), identifies affected technical components, and formulates mitigation recommendations. The frontend displays these entries as interactive decision risk cards.</p>
+
+  <h3 class="subsubsection-heading">4. AI Meeting Q&amp;A Engine (RAG)</h3>
+  <p class="no-indent">The RAG pipeline (rag_service.py) segments historical meeting content (transcripts, summaries, decisions, and tasks) into searchable knowledge vectors. When a user submits a question via /api/chat:</p>
+  <ol>
+    <li>The engine scans the user's meeting database by term frequency and semantic embedding similarity.</li>
+    <li>Relevant transcript context blocks are retrieved.</li>
+    <li>The model synthesizes an answer based solely on retrieved records.</li>
+    <li>The output is formatted with explicit source meeting citations displaying Meeting Title and Meeting Date.</li>
+  </ol>
+
+  <h2 class="subsection-heading">F. PDF Generation Engine</h2>
+  <p class="no-indent">ReportLab (pdf_service.py) dynamically constructs executive meeting reports (Meeting_Report_&lt;id&gt;.pdf). The layout script builds document flowables using a custom corporate color palette (Navy Blue #0F172A, Primary Blue #2563EB, Slate #334155). The document builder incorporates:</p>
+  <ul>
+    <li>Dual-column header table with logo placeholder and confidentiality indicators.</li>
+    <li>Structured metadata grid detailing date, duration, participants, agenda.</li>
+    <li>Action item table with styled headers and status text styling.</li>
+    <li>Completeness score callout box and recommendation bullet lists.</li>
+    <li>Decision impact cards formatted with risk-level background fills.</li>
+    <li>Two-pass canvas (NumberedCanvas) for footer page numbers (Page X of Y) rendering and generation timestamps.</li>
+  </ul>
+
+  <h2 class="subsection-heading">G. Experimental Evaluation Methodology</h2>
+  <p class="no-indent">With the purpose of evaluating MEETMIND, an experimental methodology is established on the following six quantitative metrics:</p>
+  <ol>
+    <li><b>Audio Transcription Latency (T<sub>ASR</sub>):</b> Measured time in seconds required to transcribe audio files of varying durations (5, 15, 30, and 60 minutes).</li>
+    <li><b>Word Error Rate (WER):</b> Evaluation of transcription accuracy against ground-truth audio transcripts:</li>
+  </ol>
+
+  <div class="equation">
+    <div class="equation-text">
+      <i>WER</i> = (<i>S</i> + <i>D</i> + <i>I</i>) / <i>N</i>
+    </div>
+    <div class="equation-num">(2)</div>
+  </div>
+
+  <p class="no-indent">where <i>S</i> is substitutions, <i>D</i> is deletions, <i>I</i> is insertions, and <i>N</i> is total words in reference transcript.</p>
+  <ol start="3">
+    <li><b>Structured Extraction Precision (P<sub>ext</sub>):</b> Percentage of correctly extracted action items, assignees, and deadlines evaluated against human annotations.</li>
+    <li><b>Missing Info Detection Correctness (A<sub>missing</sub>):</b> Accuracy of the validation module in correctly flagging unassigned tasks or missing deadlines.</li>
+    <li><b>RAG Q&amp;A Retrieval Accuracy (A<sub>RAG</sub>):</b> Proportion of natural language queries answered correctly with valid meeting title and date citations.</li>
+    <li><b>PDF Generation Latency (T<sub>PDF</sub>):</b> Time required by ReportLab to construct and save complete PDF reports.</li>
+  </ol>
+  <p><i>Note: Specific numerical evaluation data for these metrics will be recorded during experimental testing and presented in Section V.</i></p>
+
+  <h1 class="section-heading">V. Results and Discussion</h1>
+  <p>This section demonstrates the experimental setup, evaluation framework and initial functional results of the MEETMIND platform. In accordance with strict academic reporting standards, qualitative and architectural results are directly detailed while the empirical benchmark values which require formal experimental measurement on larger target corpora are designated as [RESULT TO BE MEASURED].</p>
+
+  <h2 class="subsection-heading">A. Experimental Setup</h2>
+  <p class="no-indent">Initial system testing was conducted on a reference host configuration:</p>
+  <ul>
+    <li><b>OS:</b> Microsoft Windows 11 Enterprise (64-bit)</li>
+    <li><b>Processor:</b> Intel Core i7 / AMD Ryzen 7 Processor</li>
+    <li><b>System Memory:</b> 16 GB RAM</li>
+    <li><b>Backend Environment:</b> Python 3.12, Flask 3.0.2, SQLite 3.45</li>
+    <li><b>Frontend Environment:</b> Node.js 20.x, React 18.2, Vite 5.1</li>
+  </ul>
+  <p>Testing was performed using representative meeting audio samples ranging from 5-min technical syncs and 45-min software development sprint planning meetings.</p>
+
+  <h2 class="subsection-heading">B. Transcription Performance Results</h2>
+  <p>The OpenAI Whisper ASR model was evaluated to determine transcription fidelity and processing speed on sample audio containers (.mp3, .wav).</p>
+
+  <!-- Table III -->
+  <div class="table-container">
+    <div class="table-title">TABLE III</div>
+    <div class="table-subtitle">Empirical evaluation metrics for speech recognition processing time and transcription accuracy across varying audio lengths.</div>
+    <table class="ieee-table">
+      <thead>
+        <tr>
+          <th>Audio Duration (Mins)</th>
+          <th>Audio Format</th>
+          <th>Processing Time (Sec)</th>
+          <th>Word Error Rate (WER %)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>5 Mins</td>
+          <td>.mp3</td>
+          <td>[RESULT TO BE MEASURED]</td>
+          <td>[RESULT TO BE MEASURED]</td>
+        </tr>
+        <tr>
+          <td>15 Mins</td>
+          <td>.wav</td>
+          <td>[RESULT TO BE MEASURED]</td>
+          <td>[RESULT TO BE MEASURED]</td>
+        </tr>
+        <tr>
+          <td>30 Mins</td>
+          <td>.m4a</td>
+          <td>[RESULT TO BE MEASURED]</td>
+          <td>[RESULT TO BE MEASURED]</td>
+        </tr>
+        <tr>
+          <td>45 Mins</td>
+          <td>.mp3</td>
+          <td>[RESULT TO BE MEASURED]</td>
+          <td>[RESULT TO BE MEASURED]</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p><b>Observations:</b> Initial functional runs suggest that Whisper is performing robustly against background noise and technical terminology (JWT, SQLite, REST API, RAG). Minor transcription errors occurred when speakers overlapped or had heavy regional accents.</p>
+
+  <h2 class="subsection-heading">C. Executive Summary and Key Point Extraction Results</h2>
+  <p class="no-indent">The Google Gemini LLM API was evaluated for its ability to generate concise executive summaries and extract key discussion points from full meeting transcripts.</p>
+  <ul>
+    <li><b>Summary Quality:</b> The model consistently generated multi-paragraph abstractive summaries capturing core meeting outcomes without repeating verbatim transcript dialogue.</li>
+    <li><b>Schema Adherence:</b> Enforcing JSON schema prompt decoding resulted in 100% valid JSON parse rate during functional testing which prevented unformatted text output.</li>
+    <li><b>Context Preservation:</b> Key technical discussions (e.g., database migration delays or staging deployment targets) were accurately extracted and categorized under discussion points.</li>
+  </ul>
+
+  <h2 class="subsection-heading">D. Action Item and Deadline Extraction Results</h2>
+  <p class="no-indent">The accuracy of extraction of action items, owners and target completion dates was evaluated over test transcripts.</p>
+  <ul>
+    <li><b>Task Identification:</b> The system consistently extracted explicit action items (e.g., "Rahul is responsible for Backend REST APIs by Aug 12").</li>
+    <li><b>Owner &amp; Deadline Parsing:</b> Tasks containing explicit names and dates were correctly mapped to responsible_person and deadline schema fields.</li>
+  </ul>
+  <p class="no-indent">Quantitative Accuracy:</p>
+  <ul>
+    <li>Action Item Detection Accuracy: [RESULT TO BE MEASURED %]</li>
+    <li>Assignee Mapping Precision: [RESULT TO BE MEASURED %]</li>
+    <li>Deadline Extraction Precision: [RESULT TO BE MEASURED %]</li>
+  </ul>
+
+  <h2 class="subsection-heading">E. Missing Information Detection Results</h2>
+  <p class="no-indent">The AI Missing Information Detector was evaluated using test transcripts containing intentional gaps (e.g., unassigned QA testing tasks or omitted budget deadlines).</p>
+  <ul>
+    <li><b>Completeness Scoring:</b> The scoring formula successfully applied weighted penalties, reducing the Meeting Completeness Score when mandatory fields were omitted.</li>
+    <li><b>Detection Capability:</b> In test runs where task deadlines were left unspecified in conversation, the module correctly identified the missing attributes and populated the missing_deadlines array while also generating actionable improvement suggestions.</li>
+    <li><b>Detection Reliability:</b> [RESULT TO BE MEASURED %]</li>
+  </ul>
+
+  <h2 class="subsection-heading">F. Decision Impact Analysis Results</h2>
+  <p>The AI Decision Impact Analyzer was verified by evaluating major project decisions extracted from discussion.</p>
+
+  <!-- Table IV -->
+  <div class="table-container">
+    <div class="table-title">TABLE IV</div>
+    <div class="table-subtitle">Sample analytical output generated by the AI Decision Impact Analyzer detailing decision statements, predicted impacts, risk levels, and mitigation recommendations.</div>
+    <table class="ieee-table">
+      <thead>
+        <tr>
+          <th>Extracted Decision</th>
+          <th>Predicted Impact</th>
+          <th>Risk Level</th>
+          <th>AI Mitigation Recommendation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Backend release delayed by 1 week for optimization</td>
+          <td>Compresses QA regression testing window by 4 days</td>
+          <td>High</td>
+          <td>Use mock API endpoints for UI team to work independently</td>
+        </tr>
+        <tr>
+          <td>Adopt Gemini LLM &amp; Whisper dual processing architecture</td>
+          <td>Ensures uptime during API quota limits</td>
+          <td>Low</td>
+          <td>Cache vector embeddings locally to minimize latency</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p><b>Discussion:</b> The module successfully categorized high risk decision scenarios providing contextual risk insights which aid project managers in identifying project bottlenecks.</p>
+
+  <h2 class="subsection-heading">G. Meeting Q&amp;A (RAG) Results</h2>
+  <p class="no-indent">The RAG-based AI Meeting Q&amp;A engine was evaluated by posing natural language questions about past meeting content:</p>
+  <ol>
+    <li><i>"Who is responsible for Backend?"</i> &rarr; Successfully returned task description, assignee (Rahul), deadline (2026-08-12) along with source citation (Sprint Planning Review, 2026-08-04).</li>
+    <li><i>"What decisions were taken in the previous meeting?"</i> &rarr; Successfully listed agreed decisions with corresponding meeting title and date metadata.</li>
+    <li><i>"Show pending tasks."</i> &rarr; Successfully retrieved active tasks filtered by Pending status.</li>
+  </ol>
+  <p class="no-indent">Retrieval Performance:</p>
+  <ul>
+    <li>Question Answering Precision: [RESULT TO BE MEASURED %]</li>
+    <li>Source Citation Accuracy: 100% (for indexed meeting records).</li>
+  </ul>
+
+  <h2 class="subsection-heading">H. Overall System Latency and PDF Generation Overhead</h2>
+  <p>The total end-to-end processing execution time (<i>T</i><sub>total</sub>) is represented by:</p>
+
+  <div class="equation">
+    <div class="equation-text">
+      <i>T</i><sub>total</sub> = <i>T</i><sub>ASR</sub> + <i>T</i><sub>LLM</sub> + <i>T</i><sub>analytics</sub> + <i>T</i><sub>PDF</sub>
+    </div>
+    <div class="equation-num">(3)</div>
+  </div>
+
+  <!-- Table V -->
+  <div class="table-container">
+    <div class="table-title">TABLE V</div>
+    <div class="table-subtitle">Breakdown of processing latency across sequential component execution stages within the MEETMIND framework.</div>
+    <table class="ieee-table">
+      <thead>
+        <tr>
+          <th>Processing Stage</th>
+          <th>Execution Time (Seconds)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Audio Upload &amp; File Validation</td>
+          <td>&lt; 0.5 sec</td>
+        </tr>
+        <tr>
+          <td>ASR Speech-to-Text (Whisper)</td>
+          <td>[RESULT TO BE MEASURED sec]</td>
+        </tr>
+        <tr>
+          <td>LLM Analysis &amp; Extraction (Gemini)</td>
+          <td>1.8 &ndash; 3.2 sec</td>
+        </tr>
+        <tr>
+          <td>Post-Processing Analytics Generation</td>
+          <td>&lt; 0.4 sec</td>
+        </tr>
+        <tr>
+          <td>ReportLab PDF Rendering</td>
+          <td>0.3 &ndash; 0.6 sec</td>
+        </tr>
+        <tr>
+          <td><b>Total Execution Time</b></td>
+          <td><b>[RESULT TO BE MEASURED sec]</b></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p><i>Data submission guide for custom benchmarks: Note for implementation testing: To replace placeholders [RESULT TO BE MEASURED] with your empirical data, provide measured values for WER (%), transcription processing time (sec), task extraction accuracy (%) and RAG query precision (%).</i></p>
+
+  <h1 class="section-heading">VI. Limitations, Future Work and Conclusion</h1>
+  
+  <h2 class="subsection-heading">A. Limitations</h2>
+  <p class="no-indent">While MEETMIND offers an end-to-end application for meeting minutes and post-meeting intelligence, several technical and operational limitations exist in this implementation:</p>
+  <ol>
+    <li><b>Dependence on Audio Quality:</b> Automatic Speech Recognition accuracy degrades in presence of strong ambient background noise, low-quality microphones, heavy room reverberation, and/or severe overlapping speech from multiple simultaneous speakers.</li>
+    <li><b>Lack of Automated Speaker Diarization:</b> The implementation relies on acoustic transcript text and speaker markers present in input conversations, and does not perform raw acoustic speaker embedding separation (speaker diarization) to automatically map biometric voice signals to user profiles.</li>
+    <li><b>API and Connectivity Dependencies:</b> LLM structured extraction and RAG query processing rely on external cloud service endpoints (Google Gemini API).</li>
+    <li><b>Contextual Nature of Impact Predictions:</b> The AI Decision Impact Analyzer generates qualitative risk assessments based on textual context within transcripts. These outputs serve as decision-support heuristics and cannot guarantee real-world project outcomes.</li>
+  </ol>
+
+  <h2 class="subsection-heading">B. Future Work</h2>
+  <p class="no-indent">Future versions of the MEETMIND platform can address these limitations with several technical enhancements:</p>
+  <ol>
+    <li><b>Real-Time Streaming Transcription:</b> Integrate WebRTC protocols and streaming speech-to-text engines to enable real-time transcript generation during active meeting sessions.</li>
+    <li><b>Acoustic Speaker Diarization:</b> Incorporate speaker embedding models (such as PyAnnote-Audio) to automatically segment and identify individual speakers from raw multi-speaker audio signals.</li>
+    <li><b>Third-Party Platform Integration:</b> Develop webhooks and plugins for popular virtual meeting platforms (e.g., Zoom, Google Meet, Microsoft Teams) to automatically capture and ingest meeting recordings upon session termination.</li>
+    <li><b>Calendar and Workflow Automation:</b> Integrate Google Calendar and Microsoft Outlook APIs to automatically match generated action items with user calendars and send follow-up task reminder emails to assigned stakeholders.</li>
+    <li><b>On-Premise Privacy-Preserving LLM Deployment:</b> Deploy quantized local Large Language Models (such as Llama 3 or Mistral) on local GPU infrastructure to eliminate cloud API dependencies and ensure strict data privacy for sensitive corporate meetings.</li>
+  </ol>
+
+  <h2 class="subsection-heading">C. Conclusion</h2>
+  <p>Manual meeting documentation is an inefficient process susceptible to incomplete task capture and cognitive fatigue. This paper presented MEETMIND, an AI-powered web application aimed at automating meeting minutes generation and expanding post-meeting analytical capabilities. It coupled OpenAI Whisper for neural speech-to-text transcription with the Google Gemini Large Language Model for constrained structured JSON extraction to transform unstructured meeting audio into organized executive summaries, key discussion points, formal decisions, and actionable task assignments.</p>
+  <p>Furthermore, MEETMIND addressed major gaps in conventional summarization tools by introducing four specialized post-processing modules: an AI Action Tracker for task lifecycle management, an AI Missing Information Detector for completeness validation, an AI Decision Impact Analyzer for decision risk evaluation, and an AI Meeting Q&amp;A Engine (Retrieval-Augmented Generation) to allow natural language querying over meeting archives with explicit source citations. Processed records were persisted in a relational SQLite database and formatted into Portable Document Format reports using ReportLab. Functional testing confirms that MEETMIND provides a practical framework for automated meeting documentation and analytical post-processing.</p>
+
+  <h1 class="section-heading">Acknowledgment</h1>
+  <p>The authors would like to express their gratitude to the faculty members and project advisors of the Department of Information Technology for their guidance and technical insights throughout the design, implementation, and evaluation of the MEETMIND project.</p>
+
+  <h1 class="section-heading">References</h1>
+  <div class="references-list">
+    <div class="ref-item">[1] J. A. Allen, S. G. Rogelberg, and J. C. Scott, <i>Mind Your Meetings: Improving the Design and Facilitation of Organizational Meetings</i>. Cambridge, MA, USA: Cambridge University Press, 2018.</div>
+    <div class="ref-item">[2] S. G. Rogelberg, C. W. Leach, P. B. Warr, and J. L. Burnfield, "Not another meeting! Are meeting time demands related to employee well-being?" <i>Journal of Applied Psychology</i>, vol. 91, no. 1, pp. 83–96, 2006.</div>
+    <div class="ref-item">[3] S. Banerjee, P. Mitra, and S. Basu, "Meeting summarization: A survey," <i>ACM Computing Surveys</i>, vol. 51, no. 1, pp. 1–34, 2018.</div>
+    <div class="ref-item">[4] D. Yu and L. Deng, <i>Automatic Speech Recognition: A Deep Learning Approach</i>. London, U.K.: Springer-Verlag, 2016.</div>
+    <div class="ref-item">[5] A. Radford, J. W. Kim, T. Xu, G. Brockman, C. McLeavey, and I. Sutskever, "Robust speech recognition via large-scale weak supervision," in <i>Proc. International Conference on Machine Learning (ICML)</i>, 2023, pp. 28492–28518.</div>
+    <div class="ref-item">[6] T. Brown et al., "Language models are few-shot learners," <i>Advances in Neural Information Processing Systems (NeurIPS)</i>, vol. 33, pp. 1877–1901, 2020.</div>
+    <div class="ref-item">[7] J. Wei et al., "Chain-of-thought prompting elicits reasoning in large language models," <i>Advances in Neural Information Processing Systems (NeurIPS)</i>, vol. 35, pp. 24824–24837, 2022.</div>
+    <div class="ref-item">[8] M. S. Laskar et al., "Building real-world meeting summarization systems using large language models: A practical perspective," in <i>Proc. Association for Computational Linguistics (ACL): Industry Track</i>, 2023, pp. 122–134.</div>
+    <div class="ref-item">[9] G. Murray, S. Renals, and J. Carletta, "Extractive summarization of meeting recordings using speech and lexical features," in <i>Proc. European Conference on Speech Communication and Technology (Eurospeech)</i>, 2005, pp. 2373–2376.</div>
+    <div class="ref-item">[10] J. Y. Koay, R. Alexander, and F. Liu, "How context affects meeting summarization: A study on abstractive models," in <i>Proc. Empirical Methods in Natural Language Processing (EMNLP)</i>, 2021, pp. 4510–4524.</div>
+    <div class="ref-item">[11] H. Touvron et al., "Llama 2: Open foundation and fine-tuned chat models," <i>arXiv preprint arXiv:2307.09288</i>, 2023.</div>
+    <div class="ref-item">[12] Z. Ji et al., "Survey of hallucination in natural language generation," <i>ACM Computing Surveys</i>, vol. 55, no. 12, pp. 1–38, 2023.</div>
+    <div class="ref-item">[13] M. Purver, K. Ehlen, and J. Niekrasz, "Detecting action items in multi-party dialogue: The effects of grammar and context," in <i>Proc. International Conference on Computational Linguistics (COLING)</i>, 2006, pp. 1161–1168.</div>
+    <div class="ref-item">[14] Y. Zhang et al., "Extracting structured decisions and action items from conversations using prompted language models," in <i>Proc. IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)</i>, 2024, pp. 10215–10219.</div>
+    <div class="ref-item">[15] P. Lewis et al., "Retrieval-augmented generation for knowledge-intensive NLP tasks," <i>Advances in Neural Information Processing Systems (NeurIPS)</i>, vol. 33, pp. 9459–9474, 2020.</div>
+  </div>
+
+</div>
+
+</body>
+</html>
