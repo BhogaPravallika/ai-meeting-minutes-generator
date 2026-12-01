@@ -12,3 +12,4 @@ python-dotenv
 openai>=1.0.0
 openai-whisper
 gunicorn
+psycopg2-binary
