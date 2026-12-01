@@ -114,6 +114,8 @@ def transcribe_audio(file_path):
             raise
 
         except Exception as exc:
+            print("OPENAI TRANSCRIPTION ERROR:", repr(exc), flush=True)
+
             raise TranscriptionUnavailableError(
                 "The OpenAI transcription service could not process this audio."
             ) from exc
