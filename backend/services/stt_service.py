@@ -12,17 +12,60 @@ class TranscriptionUnavailableError(RuntimeError):
     """Raised when the server cannot transcribe an uploaded audio recording."""
 
 
-def _transcribe_with_openai(file_path, api_key):
-    """Use OpenAI's hosted transcription API when an API key is configured."""
-    from openai import OpenAI
 
-    client = OpenAI(api_key=api_key)
-    with open(file_path, "rb") as audio_file:
-        result = client.audio.transcriptions.create(
-            model="whisper-1",
-            file=audio_file,
-        )
-    return result.text.strip()
+def transcribe_audio(file_path):
+    """
+    Use Groq API on Render and local Whisper in VS Code.
+    """
+
+    groq_api_key = os.environ.get("GROQ_API_KEY", "").strip()
+
+    # Use Groq when the API key is configured (Render).
+    if groq_api_key:
+        try:
+            text = _transcribe_with_groq(file_path, groq_api_key)
+
+            if text:
+                return text
+
+            raise TranscriptionUnavailableError(
+                "The transcription service returned no spoken text."
+            )
+
+        except TranscriptionUnavailableError:
+            raise
+
+        except Exception as exc:
+            print("GROQ TRANSCRIPTION ERROR:", repr(exc), flush=True)
+
+            raise TranscriptionUnavailableError(
+                "The Groq transcription service could not process this audio."
+            ) from exc
+
+    # Otherwise, use local Whisper (VS Code).
+    try:
+        import whisper
+
+        _configure_bundled_ffmpeg()
+
+        model = whisper.load_model("tiny")
+        result = model.transcribe(file_path)
+
+        text = result.get("text", "").strip()
+
+        if text:
+            return text
+
+    except Exception as exc:
+        raise TranscriptionUnavailableError(
+            "Audio transcription is unavailable. Configure GROQ_API_KEY "
+            "or install local Whisper with FFmpeg."
+        ) from exc
+
+    raise TranscriptionUnavailableError(
+        "The audio contains no transcribable speech."
+    )
+
 
 
 def _configure_bundled_ffmpeg():
